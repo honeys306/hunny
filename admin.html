@@ -6,66 +6,78 @@
 <title>Earnli Admin</title>
 
 <style>
-body{
-    margin:0;
-    font-family:Arial,sans-serif;
-    background:#f5f7fa;
-    color:#172033;
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f5f7fa;
+    color: #172033;
 }
-header{
-    background:#172033;
-    color:white;
-    padding:20px 7%;
-    display:flex;
-    justify-content:space-between;
-    align-items:center;
+
+header {
+    background: #172033;
+    color: white;
+    padding: 18px 6%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
 }
-.logo{
-    font-size:26px;
-    font-weight:bold;
+
+.logo {
+    font-size: 26px;
+    font-weight: bold;
 }
-.container{
-    max-width:900px;
-    margin:auto;
-    padding:35px 20px;
+
+.container {
+    max-width: 900px;
+    margin: auto;
+    padding: 30px 20px;
 }
-.card{
-    background:white;
-    padding:25px;
-    margin-bottom:20px;
-    border-radius:14px;
-    box-shadow:0 3px 15px #ddd;
+
+.card {
+    background: white;
+    padding: 25px;
+    margin-bottom: 20px;
+    border-radius: 14px;
+    box-shadow: 0 3px 15px #ddd;
 }
-input{
-    width:100%;
-    padding:13px;
-    margin:8px 0;
-    border:1px solid #ddd;
-    border-radius:8px;
-    box-sizing:border-box;
+
+input {
+    width: 100%;
+    padding: 13px;
+    margin: 8px 0;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+    box-sizing: border-box;
 }
-button{
-    background:#16a34a;
-    color:white;
-    border:0;
-    padding:13px 20px;
-    border-radius:8px;
-    cursor:pointer;
-    font-weight:bold;
+
+button {
+    background: #16a34a;
+    color: white;
+    border: 0;
+    padding: 13px 20px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
 }
-.logout{
-    background:white;
-    color:#172033;
+
+.logout {
+    background: white;
+    color: #172033;
 }
-.task{
-    border-top:1px solid #eee;
-    padding:15px 0;
+
+.task {
+    border-top: 1px solid #eee;
+    padding: 15px 0;
 }
-.warning{
-    background:#fff7ed;
-    color:#9a3412;
-    padding:15px;
-    border-radius:8px;
+
+.delete {
+    background: #dc2626;
+    margin-left: 10px;
+}
+
+#message {
+    margin-top: 15px;
+    font-weight: bold;
 }
 </style>
 </head>
@@ -82,32 +94,32 @@ button{
     <div class="card">
         <h1>Admin Dashboard 🛠️</h1>
         <p id="adminEmail">Checking account...</p>
-
-        <div class="warning">
-            Admin access will be restricted with Firebase security rules
-            before this panel is used for real users or real money.
-        </div>
     </div>
 
     <div class="card">
         <h2>➕ Add Task</h2>
 
-        <input id="taskName"
-               placeholder="Task name">
+        <input
+            id="taskTitle"
+            type="text"
+            placeholder="Task name">
 
-        <input id="taskReward"
-               type="number"
-               placeholder="Reward in coins">
+        <input
+            id="taskReward"
+            type="number"
+            placeholder="Reward coins">
 
         <button onclick="addTask()">
             Add Task
         </button>
+
+        <div id="message"></div>
     </div>
 
     <div class="card">
-        <h2>🎯 Tasks</h2>
+        <h2>🎯 Saved Tasks</h2>
         <div id="taskList">
-            No tasks added yet.
+            Loading tasks...
         </div>
     </div>
 
@@ -125,6 +137,18 @@ import {
 }
 from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 
+import {
+    getFirestore,
+    collection,
+    addDoc,
+    getDocs,
+    deleteDoc,
+    doc,
+    serverTimestamp
+}
+from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
+
+
 const firebaseConfig = {
     apiKey: "AIzaSyCFhjBELMps2pIe-lqcao4nhEnvLIfioCE",
     authDomain: "earnli.firebaseapp.com",
@@ -134,60 +158,169 @@ const firebaseConfig = {
     appId: "1:311292338581:web:bd00bd71863a3d2cc3169c"
 };
 
+
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
+const db = getFirestore(app);
+
 
 onAuthStateChanged(auth, (user) => {
 
     if (user) {
+
         document.getElementById("adminEmail").textContent =
             "Logged in as: " + user.email;
+
+        loadTasks();
+
     } else {
+
         window.location.href = "index.html";
+
     }
 
 });
 
-window.logout = async function(){
 
-    await signOut(auth);
-    window.location.href = "index.html";
+window.addTask = async function() {
 
-};
-
-window.addTask = function(){
-
-    const name =
-        document.getElementById("taskName").value.trim();
+    const title =
+        document.getElementById("taskTitle").value.trim();
 
     const reward =
-        document.getElementById("taskReward").value;
+        Number(document.getElementById("taskReward").value);
 
-    if(!name || !reward){
-        alert("Please enter task name and reward.");
+    const message =
+        document.getElementById("message");
+
+
+    if (!title || !reward || reward <= 0) {
+
+        message.textContent =
+            "Please enter a valid task and reward.";
+
         return;
     }
 
-    const taskList =
-        document.getElementById("taskList");
 
-    if(taskList.textContent.trim() === "No tasks added yet."){
-        taskList.innerHTML = "";
+    try {
+
+        await addDoc(collection(db, "tasks"), {
+
+            title: title,
+
+            reward: reward,
+
+            active: true,
+
+            createdAt: serverTimestamp()
+
+        });
+
+
+        message.textContent =
+            "Task saved successfully! ✅";
+
+        document.getElementById("taskTitle").value = "";
+        document.getElementById("taskReward").value = "";
+
+        loadTasks();
+
+    } catch (error) {
+
+        message.textContent =
+            "Error: " + error.message;
+
     }
 
-    const task = document.createElement("div");
+};
 
-    task.className = "task";
 
-    task.innerHTML = `
-        <strong>${name}</strong>
-        <p>Reward: ${reward} Coins</p>
-    `;
+async function loadTasks() {
 
-    taskList.appendChild(task);
+    const list =
+        document.getElementById("taskList");
 
-    document.getElementById("taskName").value = "";
-    document.getElementById("taskReward").value = "";
+    list.innerHTML = "Loading...";
+
+
+    try {
+
+        const snapshot =
+            await getDocs(collection(db, "tasks"));
+
+        list.innerHTML = "";
+
+
+        if (snapshot.empty) {
+
+            list.innerHTML =
+                "No tasks available.";
+
+            return;
+        }
+
+
+        snapshot.forEach((item) => {
+
+            const data = item.data();
+
+            const div =
+                document.createElement("div");
+
+            div.className = "task";
+
+            div.innerHTML = `
+                <strong>${data.title || "Task"}</strong>
+                <p>Reward: ${data.reward || 0} Coins</p>
+                <button class="delete"
+                        onclick="deleteTask('${item.id}')">
+                    Delete
+                </button>
+            `;
+
+            list.appendChild(div);
+
+        });
+
+    } catch (error) {
+
+        list.innerHTML =
+            "Could not load tasks: " + error.message;
+
+    }
+
+}
+
+
+window.deleteTask = async function(id) {
+
+    if (!confirm("Delete this task?")) {
+        return;
+    }
+
+    try {
+
+        await deleteDoc(
+            doc(db, "tasks", id)
+        );
+
+        loadTasks();
+
+    } catch (error) {
+
+        alert(error.message);
+
+    }
+
+};
+
+
+window.logout = async function() {
+
+    await signOut(auth);
+
+    window.location.href = "index.html";
 
 };
 
