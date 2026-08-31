@@ -60,7 +60,7 @@ nav button {
 .hero p {
     color: #64748b;
     font-size: 18px;
-    margin-bottom: 25px;
+    margin-bottom: 12px;
 }
 
 .main-btn {
@@ -71,6 +71,7 @@ nav button {
     border-radius: 8px;
     cursor: pointer;
     font-size: 16px;
+    margin-top: 15px;
 }
 
 .cards {
@@ -123,7 +124,6 @@ nav button {
 
 .auth button {
     width: 100%;
-    margin-top: 12px;
 }
 
 .close {
@@ -136,6 +136,16 @@ footer {
     background: #172033;
     color: white;
     text-align: center;
+}
+
+@media (max-width: 600px) {
+    .hero h1 {
+        font-size: 38px;
+    }
+
+    header {
+        padding: 15px;
+    }
 }
 </style>
 </head>
@@ -161,7 +171,8 @@ footer {
     </button>
 </section>
 
-<section class="cards">
+<section class="cards" id="cards">
+
     <div class="card">
         <h3>🎯 Tasks</h3>
         <p>Complete available tasks.</p>
@@ -176,18 +187,23 @@ footer {
         <h3>💸 Withdrawal</h3>
         <p>Request eligible rewards.</p>
     </div>
+
 </section>
 
 <!-- SIGN UP -->
 
 <div class="auth" id="signup">
+
     <h2>Create Earnli Account</h2>
 
-    <input type="text" id="signupName" placeholder="Your name">
+    <input type="text" id="signupName"
+           placeholder="Your name">
 
-    <input type="email" id="signupEmail" placeholder="Email address">
+    <input type="email" id="signupEmail"
+           placeholder="Email address">
 
-    <input type="password" id="signupPassword" placeholder="Password">
+    <input type="password" id="signupPassword"
+           placeholder="Password">
 
     <button class="main-btn" onclick="signup()">
         Create Account
@@ -196,16 +212,20 @@ footer {
     <button class="main-btn close" onclick="closeAuth()">
         Back
     </button>
+
 </div>
 
 <!-- LOGIN -->
 
 <div class="auth" id="login">
+
     <h2>Login to Earnli</h2>
 
-    <input type="email" id="loginEmail" placeholder="Email address">
+    <input type="email" id="loginEmail"
+           placeholder="Email address">
 
-    <input type="password" id="loginPassword" placeholder="Password">
+    <input type="password" id="loginPassword"
+           placeholder="Password">
 
     <button class="main-btn" onclick="login()">
         Login
@@ -214,6 +234,7 @@ footer {
     <button class="main-btn close" onclick="closeAuth()">
         Back
     </button>
+
 </div>
 
 <footer>
@@ -223,32 +244,54 @@ footer {
 <script>
 
 function showSignup() {
+
     document.getElementById("home").style.display = "none";
-    document.querySelector(".cards").style.display = "none";
+    document.getElementById("cards").style.display = "none";
     document.getElementById("login").style.display = "none";
     document.getElementById("signup").style.display = "block";
 }
 
 function showLogin() {
+
     document.getElementById("home").style.display = "none";
-    document.querySelector(".cards").style.display = "none";
+    document.getElementById("cards").style.display = "none";
     document.getElementById("signup").style.display = "none";
     document.getElementById("login").style.display = "block";
 }
 
 function closeAuth() {
+
     document.getElementById("signup").style.display = "none";
     document.getElementById("login").style.display = "none";
     document.getElementById("home").style.display = "block";
-    document.querySelector(".cards").style.display = "flex";
+    document.getElementById("cards").style.display = "flex";
 }
 
 function signup() {
-    alert("Signup system will be connected securely in the next step.");
+
+    let name = document.getElementById("signupName").value;
+    let email = document.getElementById("signupEmail").value;
+    let password = document.getElementById("signupPassword").value;
+
+    if (!name || !email || !password) {
+        alert("Please fill all fields.");
+        return;
+    }
+
+    alert("Account demo created! Real secure signup will be connected next.");
 }
 
 function login() {
-    alert("Login system will be connected securely in the next step.");
+
+    let email = document.getElementById("loginEmail").value;
+    let password = document.getElementById("loginPassword").value;
+
+    if (!email || !password) {
+        alert("Please enter email and password.");
+        return;
+    }
+
+    alert("Login demo successful! Real authentication will be connected next.");
 }
 
 </script>
