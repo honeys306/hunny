@@ -109,49 +109,80 @@ import { initializeApp }
 from "https://www.gstatic.com/firebasejs/12.1.0/firebase-app.js";
 
 import {
-    getAuth,
-    onAuthStateChanged,
-    signOut
+  getAuth,
+  onAuthStateChanged
 }
 from "https://www.gstatic.com/firebasejs/12.1.0/firebase-auth.js";
 
+import {
+  getFirestore,
+  collection,
+  getDocs
+}
+from "https://www.gstatic.com/firebasejs/12.1.0/firebase-firestore.js";
+
+
 const firebaseConfig = {
-    apiKey: "AIzaSyCFhjBELMps2pIe-lqcao4nhEnvLIfioCE",
-    authDomain: "earnli.firebaseapp.com",
-    projectId: "earnli",
-    storageBucket: "earnli.firebasestorage.app",
-    messagingSenderId: "311292338581",
-    appId: "1:311292338581:web:bd00bd71863a3d2cc3169c"
+  apiKey: "AIzaSyCFhjBELMps2pIe-lqcao4nhEnvLIfioCE",
+  authDomain: "earnli.firebaseapp.com",
+  projectId: "earnli",
+  storageBucket: "earnli.firebasestorage.app",
+  messagingSenderId: "311292338581",
+  appId: "1:311292338581:web:bd00bd71863a3d2cc3169c"
 };
 
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
+const db = getFirestore(app);
 
-onAuthStateChanged(auth, (user) => {
 
-    if (user) {
+onAuthStateChanged(auth, async (user) => {
 
-        document.getElementById("userEmail").textContent =
-            "Logged in as: " + user.email;
+  if (!user) return;
 
-        document.getElementById("profileEmail").textContent =
-            user.email;
+  const taskList = document.getElementById("taskList");
 
-    } else {
+  if (!taskList) return;
 
-        window.location.href = "index.html";
+  try {
+
+    const snapshot = await getDocs(
+      collection(db, "tasks")
+    );
+
+    taskList.innerHTML = "";
+
+    if (snapshot.empty) {
+      taskList.innerHTML = "<p>No tasks available.</p>";
+      return;
     }
+
+    snapshot.forEach((item) => {
+
+      const task = item.data();
+
+      const div = document.createElement("div");
+
+      div.innerHTML = `
+        <div style="background:white;padding:20px;margin:10px 0;border-radius:12px;">
+          <h3>🎯 ${task.title || "Task"}</h3>
+          <p>Reward: ${task.reward || 0} Coins</p>
+          <button disabled>Coming Soon</button>
+        </div>
+      `;
+
+      taskList.appendChild(div);
+
+    });
+
+  } catch (error) {
+
+    console.error(error);
+
+  }
 
 });
 
-window.logout = async function() {
-
-    await signOut(auth);
-
-    window.location.href = "index.html";
-};
-
 </script>
-
 </body>
 </html>
